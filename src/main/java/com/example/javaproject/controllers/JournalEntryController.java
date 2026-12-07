@@ -1,35 +1,35 @@
 package com.example.javaproject.controllers;
 
-import com.example.javaproject.entity.JournalEntry;
+import com.example.javaproject.entity.JournalEntryV1;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 
 @RestController
-@RequestMapping("/jouranl")
+@RequestMapping("/jouranl-v1")
 public class JournalEntryController {
     @Autowired
     private Helper helper;
 
-    private Map<Long, JournalEntry> JournalEntrys= new HashMap<>();
+    private Map<Long, JournalEntryV1> journalEntryV1= new HashMap<>();
 
     @GetMapping("list")
-    public List<JournalEntry> getAll(){
-        return new ArrayList<JournalEntry>(JournalEntrys.values());
+    public List<JournalEntryV1> getAll(){
+        return new ArrayList<JournalEntryV1>(journalEntryV1.values());
     }
 
     @PostMapping("create")
-    public Boolean createEntry(@RequestBody JournalEntry jEntry){
+    public Boolean createEntry(@RequestBody JournalEntryV1 jEntry){
 //        System.out.println("ID: " + jEntry.getId());
 //        System.out.println("Title: " + jEntry.getTitle());
 //        System.out.println("Title: " + jEntry.getContent());
-        JournalEntrys.put(jEntry.getId(), jEntry);
+        journalEntryV1.put(jEntry.getId(), jEntry);
         return true;
     }
 
     @GetMapping("get-journal/{id}/{title}")
-    public JournalEntry getJournalByid(
+    public JournalEntryV1 getJournalByid(
             @PathVariable long id,
             @PathVariable String title,
             @RequestParam String content
@@ -37,33 +37,33 @@ public class JournalEntryController {
         System.out.println("ID: " + id);
         System.out.println("Title: " + title);
         System.out.println("Content: " + content);
-        return JournalEntrys.get(id);
+        return journalEntryV1.get(id);
     }
     @PostMapping("get-journal/{id}/{title}")
-    public JournalEntry getJournalByidd(
+    public JournalEntryV1 getJournalByidd(
             @PathVariable long id,
             @PathVariable String title,
             @RequestParam String content,
-            @RequestBody JournalEntry jEntry
+            @RequestBody JournalEntryV1 jEntry
     ){
         System.out.println("ID: " + id);
         System.out.println("Title: " + title);
         System.out.println("Query Content: " + content);
         System.out.println("Content: " + jEntry.getContent());
-        return JournalEntrys.get(id);
+        return journalEntryV1.get(id);
     }
 
     @DeleteMapping("delete-journal/{id}")
-    public JournalEntry deleteJournalByid(
+    public JournalEntryV1 deleteJournalByid(
             @PathVariable long id
     ){
         System.out.println("Journal ID: " + id + " deleted.");
-        return JournalEntrys.remove(id);
+        return journalEntryV1.remove(id);
     }
 
     @PutMapping("update/{id}")
-    public Boolean updateEntry(@PathVariable long id, @RequestBody JournalEntry jEntry){
-        JournalEntrys.put(id, jEntry);
+    public Boolean updateEntry(@PathVariable long id, @RequestBody JournalEntryV1 jEntry){
+        journalEntryV1.put(id, jEntry);
         return true;
     }
 }

@@ -1,15 +1,28 @@
 package com.example.javaproject.entity;
 
-public class JournalEntry {
-    private long id;
+public class JournalEntryV1 {
+
+    private Long id;
+
     private String title;
+
     private String content;
 
-    public long getId() {
+    private String date;
+
+    public String getDate() {
+        return date;
+    }
+
+    public void setDate(String date) {
+        this.date = date;
+    }
+
+    public Long getId() {
         return id;
     }
 
-    public void setId(long id) {
+    public void setId(Long id) {
         this.id = id;
     }
 
