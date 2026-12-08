@@ -5,6 +5,8 @@ import com.example.javaproject.repository.JournalEntryRepository;
 import com.example.javaproject.service.JournalEntryService;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
@@ -13,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -24,11 +27,25 @@ public class JournalEntryControllerV2 {
 
 
     @GetMapping("list")
-    public List<HashMap<String, Object>> getAll(@RequestParam String search){
-       return journalEntryService.getAll(search).stream()
+    public List<HashMap<String, Object>> getAll(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false,defaultValue = "1") int page,
+            @RequestParam(required = false,defaultValue = "10") int limit
+    ){
+        String search_ = (search==null || search.equals("")) ? "" : search.toLowerCase(Locale.ROOT).trim();
+        int page_ = (page <=0 ) ? 1 : page;
+        int limit_ = (limit <=0 ) ? 10 : limit;
+        List<JournalEntryV2> list;
+        if(search_.equals("")){
+            list = journalEntryService.getAll("");
+        } else {
+            list = journalEntryService.searchByTitleOrContent(search_);
+        }
+
+       DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm:ss a");
+       return list.stream()
                .map(item -> {
                    HashMap<String, Object> data = new HashMap<>();
-                   DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm:ss a");
                    data.put("id", item.getId());
                    data.put("title", item.getTitle());
                    data.put("content", item.getContent());
@@ -102,7 +119,7 @@ public class JournalEntryControllerV2 {
     @GetMapping("get-journal-byid/{id}")
     public ResponseEntity<HashMap<String, Object>> getJournalByid(
             @PathVariable ObjectId id,
-            @RequestParam String id_
+            @RequestParam(required = false) String id_
     ){
         HashMap<String, Object> result = journalEntryService.findById(id);
         HashMap<String, Object> response = new HashMap();

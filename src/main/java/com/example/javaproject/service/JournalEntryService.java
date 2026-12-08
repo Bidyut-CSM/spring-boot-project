@@ -13,20 +13,12 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-//@Component
 public class JournalEntryService {
 
     @Autowired
     private JournalEntryRepository journalEntryRepository;
 
-//    private final JournalEntryRepository journalEntryRepository;
-//    public JournalEntryService(
-//            JournalEntryRepository journalEntryRepository) {
-//        this.journalEntryRepository = journalEntryRepository;
-//    }
-
     public Boolean saveEntry(JournalEntryV2 journalEntryV2) {
-//        journalEntryV2.setDate(LocalDateTime.now());
         journalEntryRepository.save(journalEntryV2);
         return true;
     }
@@ -35,9 +27,12 @@ public class JournalEntryService {
         return journalEntryRepository.findAll();
     }
 
+    public List<JournalEntryV2> searchByTitleOrContent(String search) {
+        return journalEntryRepository.searchByTitleOrContent(search);
+    }
+
     public HashMap<String, Object> findById(ObjectId id) {
         Optional<JournalEntryV2> result = journalEntryRepository.findById(id);
-//      long total = journalEntryRepository.count();// for count all documents
         long total = journalEntryRepository.countById(id);
         HashMap<String, Object> response = new HashMap();
         response.put("result",result.orElse(null));
