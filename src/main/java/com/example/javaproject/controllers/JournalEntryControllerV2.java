@@ -92,6 +92,7 @@ public class JournalEntryControllerV2 {
             jEntry.setTitle(title);
             jEntry.setContent(content);
             jEntry.setDate(current_date);
+            //jEntry.setUpdated_date(current_date);
             Boolean result = journalEntryService.saveEntry(jEntry);
             status = 1;
             response.put("result", jEntry);
