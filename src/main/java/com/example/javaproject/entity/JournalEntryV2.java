@@ -1,6 +1,9 @@
 package com.example.javaproject.entity;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -8,15 +11,25 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
 import jakarta.validation.constraints.NotBlank;
 
+
 @Document(collection = "journal_entries")
+
+@Getter
+@Setter
 public class JournalEntryV2 {
 
     @Id
     private ObjectId id;
 
+    @NotNull(message = "userid is required")
+    @NotBlank(message = "userid is required")
+    private ObjectId userId;
+
+    @NotNull(message = "Title is required")
     @NotBlank(message = "Title is required")
     private String title;
 
+    @NotNull(message = "Content is required")
     @NotBlank(message = "Content is required")
     private String content;
 
@@ -26,7 +39,7 @@ public class JournalEntryV2 {
     @JsonFormat(pattern = "yyyy-MM-dd hh:mm:ss a")
     private LocalDateTime updated_date = null;
 
-    public LocalDateTime getUpdated_date() {
+    /*public LocalDateTime getUpdated_date() {
         return updated_date;
     }
 
@@ -65,5 +78,5 @@ public class JournalEntryV2 {
     public void setContent(String content) {
         this.content = content;
     }
-
+*/
 }

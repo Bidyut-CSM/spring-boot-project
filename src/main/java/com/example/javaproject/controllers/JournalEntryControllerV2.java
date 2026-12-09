@@ -81,6 +81,21 @@ public class JournalEntryControllerV2 {
         try {
             String title = body.path("title").asText().trim();
             String content = body.path("content").asText().trim();
+            String userIdStr = body.path("userid").asText();
+            if (!body.has("userId")) {
+                response.put("result", null);
+                response.put("status", status);
+                response.put("message", "user id not found");
+                return ResponseEntity.status(200).body(response);
+            } else if(title.equals(null) || title.isEmpty()){
+                response.put("result", null);
+                response.put("status", status);
+                response.put("message", "user id required");
+                return ResponseEntity.status(200).body(response);
+            }
+
+            ObjectId userId = new ObjectId(userIdStr);
+
             if (!body.has("title")) {
                 response.put("result", null);
                 response.put("status", status);
@@ -107,6 +122,7 @@ public class JournalEntryControllerV2 {
 
             LocalDateTime current_date = LocalDateTime.now();
             JournalEntryV2 jEntry = new JournalEntryV2();
+            jEntry.setUserId(userId);
             jEntry.setTitle(title);
             jEntry.setContent(content);
             jEntry.setDate(current_date);
@@ -116,7 +132,7 @@ public class JournalEntryControllerV2 {
             response.put("result", jEntry);
             response.put("status", status);
             response.put("message", "success");
-            return ResponseEntity.status(200).body(response);
+            return ResponseEntity.status(201).body(response);
         } catch (Exception e){
             response.put("result", null);
             response.put("status", status);
@@ -164,7 +180,7 @@ public class JournalEntryControllerV2 {
             response.put("result", result);
             response.put("status", status);
             response.put("message", "success");
-            return ResponseEntity.status(200).body(response);
+            return ResponseEntity.status(201).body(response);
         } catch (Exception e){
             response.put("result", null);
             response.put("status", status);
