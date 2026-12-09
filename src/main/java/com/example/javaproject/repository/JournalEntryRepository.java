@@ -17,5 +17,8 @@ public interface JournalEntryRepository extends MongoRepository<JournalEntryV2, 
             "{ 'title': { '$regex': ?0, '$options': 'i' } }, " +
             "{ 'content': { '$regex': ?0, '$options': 'i' } } " +
             "] }")
-    List<JournalEntryV2> searchByTitleOrContent(String search);
+    Page<JournalEntryV2> searchByTitleOrContent(
+            Pageable pageable,
+            String search
+    );
 }

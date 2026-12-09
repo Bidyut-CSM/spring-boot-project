@@ -5,18 +5,17 @@ import com.example.javaproject.repository.JournalEntryRepository;
 import com.example.javaproject.service.JournalEntryService;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
@@ -27,26 +26,35 @@ public class JournalEntryControllerV2 {
 
 
     @GetMapping("list")
-    public List<HashMap<String, Object>> getAll(
+    public HashMap<String,Object> getAll(
             @RequestParam(required = false) String search,
             @RequestParam(required = false,defaultValue = "1") int page,
-            @RequestParam(required = false,defaultValue = "10") int limit
+            @RequestParam(required = false,defaultValue = "10") int limit,
+            @RequestParam(required = false, defaultValue = "desc") String sortDirection
     ){
         String search_ = (search==null || search.equals("")) ? "" : search.toLowerCase(Locale.ROOT).trim();
         int page_ = (page <=0 ) ? 1 : page;
         int limit_ = (limit <=0 ) ? 10 : limit;
-        List<JournalEntryV2> list;
+
+        Sort.Direction direction = sortDirection.equalsIgnoreCase("asc")
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+
+        Pageable pageable = PageRequest.of(page_ - 1, limit_, Sort.by(direction, "id"));
+        //List<JournalEntryV2> list;
+        Page<JournalEntryV2> result;
         if(search_.equals("")){
-            list = journalEntryService.getAll("");
+            result = journalEntryService.getAll(pageable,"");
         } else {
-            list = journalEntryService.searchByTitleOrContent(search_);
+            result = journalEntryService.searchByTitleOrContent(pageable,search_);
         }
 
        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm:ss a");
-       return list.stream()
+       List<HashMap<String, Object>> list = result.getContent()
+               .stream()
                .map(item -> {
                    HashMap<String, Object> data = new HashMap<>();
-                   data.put("id", item.getId());
+                   data.put("id", item.getId().toHexString());
                    data.put("title", item.getTitle());
                    data.put("content", item.getContent());
                    data.put("date", item.getDate().format(formatter));
@@ -54,6 +62,16 @@ public class JournalEntryControllerV2 {
                    return data;
                })
                .collect(Collectors.toList());
+
+        HashMap<String, Object> response = new HashMap<>();
+        response.put("data", list);
+        response.put("current_page", result.getNumber() + 1);
+        response.put("per_page", result.getSize());
+        response.put("total_records", result.getTotalElements());
+        response.put("total_pages", result.getTotalPages());
+        response.put("first_page", result.isFirst());
+        response.put("last_page", result.isLast());
+        return response;
     }
 
     @PostMapping("create")
@@ -96,6 +114,54 @@ public class JournalEntryControllerV2 {
             Boolean result = journalEntryService.saveEntry(jEntry);
             status = 1;
             response.put("result", jEntry);
+            response.put("status", status);
+            response.put("message", "success");
+            return ResponseEntity.status(200).body(response);
+        } catch (Exception e){
+            response.put("result", null);
+            response.put("status", status);
+            response.put("message", "failed! "+e.getMessage());
+            return ResponseEntity.status(500).body(response);
+        }
+    }
+
+    @PostMapping("create-many")
+    public ResponseEntity<HashMap<String, Object>> createAllEntry(@RequestBody JsonNode body){
+        HashMap<String, Object> response = new HashMap();
+        int status = 0;
+        try {
+            JsonNode data_list;
+            if (!body.has("data_list")) {
+                response.put("result", null);
+                response.put("status", status);
+                response.put("message", "data_list not found");
+                return ResponseEntity.status(200).body(response);
+            }
+            data_list = body.path("data_list");
+            List<JournalEntryV2> save_list = new ArrayList<>();
+            for (JsonNode item : data_list) {
+               if(!item.has("title")){
+                   response.put("result", null);
+                   response.put("status", status);
+                   response.put("message", "title not found in data_list");
+                   return ResponseEntity.status(200).body(response);
+               }
+                if(!item.has("content")){
+                    response.put("result", null);
+                    response.put("status", status);
+                    response.put("message", "content not found in data_list");
+                    return ResponseEntity.status(200).body(response);
+                }
+                JournalEntryV2 jEntry = new JournalEntryV2();
+                jEntry.setTitle(item.path("title").asText().trim());
+                jEntry.setContent(item.path("content").asText().trim());
+                jEntry.setDate(LocalDateTime.now());
+                save_list.add(jEntry);
+            }
+
+            List<JournalEntryV2> result = journalEntryService.saveAllEntry(save_list);
+            status = 1;
+            response.put("result", result);
             response.put("status", status);
             response.put("message", "success");
             return ResponseEntity.status(200).body(response);

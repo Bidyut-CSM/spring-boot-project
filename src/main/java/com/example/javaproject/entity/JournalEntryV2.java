@@ -6,6 +6,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
+import jakarta.validation.constraints.NotBlank;
 
 @Document(collection = "journal_entries")
 public class JournalEntryV2 {
@@ -13,15 +14,17 @@ public class JournalEntryV2 {
     @Id
     private ObjectId id;
 
+    @NotBlank(message = "Title is required")
     private String title;
 
+    @NotBlank(message = "Content is required")
     private String content;
 
     @JsonFormat(pattern = "yyyy-MM-dd hh:mm:ss a")
-    private LocalDateTime date;
+    private LocalDateTime date = LocalDateTime.now();
 
     @JsonFormat(pattern = "yyyy-MM-dd hh:mm:ss a")
-    private LocalDateTime updated_date;
+    private LocalDateTime updated_date = null;
 
     public LocalDateTime getUpdated_date() {
         return updated_date;

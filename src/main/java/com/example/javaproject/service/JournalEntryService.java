@@ -4,6 +4,8 @@ import com.example.javaproject.entity.JournalEntryV2;
 import com.example.javaproject.repository.JournalEntryRepository;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
@@ -23,12 +25,22 @@ public class JournalEntryService {
         return true;
     }
 
-    public List<JournalEntryV2> getAll(String search) {
-        return journalEntryRepository.findAll();
+    public List<JournalEntryV2> saveAllEntry(List<JournalEntryV2> journalEntries) {
+        return journalEntryRepository.saveAll(journalEntries);
     }
 
-    public List<JournalEntryV2> searchByTitleOrContent(String search) {
-        return journalEntryRepository.searchByTitleOrContent(search);
+    public Page<JournalEntryV2> getAll(
+            Pageable pageable,
+            String search
+    ) {
+        return journalEntryRepository.findAll(pageable);
+    }
+
+    public Page<JournalEntryV2> searchByTitleOrContent(
+            Pageable pageable,
+            String search
+    ) {
+        return journalEntryRepository.searchByTitleOrContent(pageable,search);
     }
 
     public HashMap<String, Object> findById(ObjectId id) {
