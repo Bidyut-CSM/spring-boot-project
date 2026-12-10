@@ -1,11 +1,13 @@
 package com.example.javaproject.service;
 
 import com.example.javaproject.entity.JournalEntryV2;
+import com.example.javaproject.entity.User;
 import com.example.javaproject.repository.JournalEntryRepository;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
@@ -20,8 +22,24 @@ public class JournalEntryService {
     @Autowired
     private JournalEntryRepository journalEntryRepository;
 
+    @Autowired
+    private UserService userservice;
+
+    public Boolean saveEntry(JournalEntryV2 journalEntryV2,ObjectId userId) {
+        HashMap<String, Object> user = userservice.findById(userId);
+        long total = ((Number) user.get("total")).longValue();
+        if (total <= 0) {
+            return false;
+        }
+        User userIs = (User) user.get("result");
+        JournalEntryV2 saved = journalEntryRepository.save(journalEntryV2);
+        userIs.getJournalEntries().add(saved);
+        userservice.saveEntry(userIs);
+        return true;
+    }
+
     public Boolean saveEntry(JournalEntryV2 journalEntryV2) {
-        journalEntryRepository.save(journalEntryV2);
+        JournalEntryV2 saved = journalEntryRepository.save(journalEntryV2);
         return true;
     }
 
@@ -42,6 +60,17 @@ public class JournalEntryService {
     ) {
         return journalEntryRepository.searchByTitleOrContent(pageable,search);
     }
+    public Page<JournalEntryV2> searchDynamicData(
+            Pageable pageable,
+            String search,
+            ObjectId userid
+    ) {
+        return journalEntryRepository.searchDynamic(
+                pageable,
+                search,
+                userid
+        );
+    }
 
     public HashMap<String, Object> findById(ObjectId id) {
         Optional<JournalEntryV2> result = journalEntryRepository.findById(id);
@@ -52,8 +81,16 @@ public class JournalEntryService {
         return response;
     }
 
-    public Boolean deleteById(ObjectId id) {
+    public Boolean deleteById(ObjectId id,ObjectId userId) {
+        HashMap<String, Object> user = userservice.findById(userId);
+        long total = ((Number) user.get("total")).longValue();
+        if (total <= 0) {
+            return false;
+        }
+        User userIs = (User) user.get("result");
         journalEntryRepository.deleteById(id);
+        userIs.getJournalEntries().removeIf(item -> item.getId().equals(id));
+        userservice.saveEntry(userIs);
         return true;
     }
 }

@@ -1,8 +1,10 @@
 package com.example.javaproject.controllers;
 
 import com.example.javaproject.entity.JournalEntryV2;
+import com.example.javaproject.entity.User;
 import com.example.javaproject.repository.JournalEntryRepository;
 import com.example.javaproject.service.JournalEntryService;
+import com.example.javaproject.service.UserService;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -24,9 +26,13 @@ public class JournalEntryControllerV2 {
     @Autowired
     private JournalEntryService journalEntryService;
 
+    @Autowired
+    private UserService userservice;
 
-    @GetMapping("list")
+
+    @GetMapping("list/{userid}")
     public HashMap<String,Object> getAll(
+            @PathVariable ObjectId userid,
             @RequestParam(required = false) String search,
             @RequestParam(required = false,defaultValue = "1") int page,
             @RequestParam(required = false,defaultValue = "10") int limit,
@@ -41,20 +47,14 @@ public class JournalEntryControllerV2 {
                 : Sort.Direction.DESC;
 
         Pageable pageable = PageRequest.of(page_ - 1, limit_, Sort.by(direction, "id"));
-        //List<JournalEntryV2> list;
-        Page<JournalEntryV2> result;
-        if(search_.equals("")){
-            result = journalEntryService.getAll(pageable,"");
-        } else {
-            result = journalEntryService.searchByTitleOrContent(pageable,search_);
-        }
-
-       DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm:ss a");
-       List<HashMap<String, Object>> list = result.getContent()
+        Page<JournalEntryV2> result=journalEntryService.searchDynamicData(pageable,search_,userid);
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm:ss a");
+        List<HashMap<String, Object>> list = result.getContent()
                .stream()
                .map(item -> {
                    HashMap<String, Object> data = new HashMap<>();
                    data.put("id", item.getId().toHexString());
+                   data.put("userId", item.getUserId().toHexString());
                    data.put("title", item.getTitle());
                    data.put("content", item.getContent());
                    data.put("date", item.getDate().format(formatter));
@@ -82,12 +82,12 @@ public class JournalEntryControllerV2 {
             String title = body.path("title").asText().trim();
             String content = body.path("content").asText().trim();
             String userIdStr = body.path("userid").asText();
-            if (!body.has("userId")) {
+            if (!body.has("userid")) {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user id not found");
                 return ResponseEntity.status(200).body(response);
-            } else if(title.equals(null) || title.isEmpty()){
+            } else if(userIdStr.equals(null) || userIdStr.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user id required");
@@ -120,6 +120,16 @@ public class JournalEntryControllerV2 {
                 return ResponseEntity.status(200).body(response);
             }
 
+            HashMap<String, Object> user = userservice.findById(userId);
+            long usertotal = ((Number) user.get("total")).longValue();
+            if(usertotal <=0 ){
+                response.put("result", null);
+                response.put("status", status);
+                response.put("message", "user not found!");
+                return ResponseEntity.status(200).body(response);
+            }
+            User userIs = (User) user.get("result");
+
             LocalDateTime current_date = LocalDateTime.now();
             JournalEntryV2 jEntry = new JournalEntryV2();
             jEntry.setUserId(userId);
@@ -127,7 +137,7 @@ public class JournalEntryControllerV2 {
             jEntry.setContent(content);
             jEntry.setDate(current_date);
             //jEntry.setUpdated_date(current_date);
-            Boolean result = journalEntryService.saveEntry(jEntry);
+            Boolean result = journalEntryService.saveEntry(jEntry,userId);
             status = 1;
             response.put("result", jEntry);
             response.put("status", status);
@@ -141,7 +151,7 @@ public class JournalEntryControllerV2 {
         }
     }
 
-    @PostMapping("create-many")
+    @PostMapping("create-many-123")
     public ResponseEntity<HashMap<String, Object>> createAllEntry(@RequestBody JsonNode body){
         HashMap<String, Object> response = new HashMap();
         int status = 0;
@@ -212,12 +222,13 @@ public class JournalEntryControllerV2 {
         return ResponseEntity.status(200).body(response);
     }
 
-    @DeleteMapping("delete-journal/{id}")
+    @DeleteMapping("delete-journal/{id}/{userid}")
     public ResponseEntity<HashMap<String, Object>> deleteJournalByid(
             @PathVariable ObjectId id,
+            @PathVariable ObjectId userid,
             @RequestParam String id_
     ){
-        Boolean result =  journalEntryService.deleteById(id);
+        Boolean result =  journalEntryService.deleteById(id,userid);
         HashMap<String, Object> response = new HashMap();
         response.put("result",result);
         response.put("status",1);
@@ -243,6 +254,19 @@ public class JournalEntryControllerV2 {
 
             String title = body.path("title").asText().trim();
             String content = body.path("content").asText().trim();
+            String userIdStr = body.path("userid").asText();
+            if (!body.has("userid")) {
+                response.put("result", null);
+                response.put("status", status);
+                response.put("message", "user id not found");
+                return ResponseEntity.status(200).body(response);
+            } else if(userIdStr.equals(null) || userIdStr.isEmpty()){
+                response.put("result", null);
+                response.put("status", status);
+                response.put("message", "user id required");
+                return ResponseEntity.status(200).body(response);
+            }
+            ObjectId userId = new ObjectId(userIdStr);
             if (!body.has("title")) {
                 response.put("result", null);
                 response.put("status", status);
@@ -267,6 +291,15 @@ public class JournalEntryControllerV2 {
                 return ResponseEntity.status(200).body(response);
             }
 
+            HashMap<String, Object> user = userservice.findById(userId);
+            long usertotal = ((Number) user.get("total")).longValue();
+            if(usertotal <=0 ){
+                response.put("result", null);
+                response.put("status", status);
+                response.put("message", "user not found!");
+                return ResponseEntity.status(200).body(response);
+            }
+            User userIs = (User) user.get("result");
             LocalDateTime current_date = LocalDateTime.now();
 
             JournalEntryV2 jEntry = (JournalEntryV2) old.get("result");

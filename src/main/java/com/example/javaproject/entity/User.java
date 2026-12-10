@@ -31,6 +31,7 @@ public class User {
 
     @NotNull(message = "userid is required")
     @NotBlank(message = "userid is required")
+    @Indexed(unique = true)
     private String username;
 
     @NotNull(message = "password is required")

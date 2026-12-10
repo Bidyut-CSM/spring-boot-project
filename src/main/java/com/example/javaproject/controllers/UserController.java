@@ -62,6 +62,7 @@ public class UserController {
                    data.put("name", item.getName());
                    data.put("username", item.getUsername());
                    data.put("password", item.getPassword());
+                   data.put("journal_entries", item.getJournalEntries());
                    data.put("date", item.getDate().format(formatter));
                    data.put("updated_date", item.getUpdated_date() == null ? "" : item.getUpdated_date().format(formatter));
                    return data;
@@ -123,12 +124,22 @@ public class UserController {
                 return ResponseEntity.status(200).body(response);
             }
 
+            HashMap<String, Object> old = userservice.findByUserName(username);
+            long total = ((Number) old.get("total")).longValue();
+            if (total > 0) {
+                response.put("result", null);
+                response.put("status", status);
+                response.put("message", "username already exist!");
+                return ResponseEntity.status(200).body(response);
+            }
+
             LocalDateTime current_date = LocalDateTime.now();
             User jEntry = new User();
             jEntry.setName(name);
             jEntry.setUsername(username);
             jEntry.setPassword(password);
             jEntry.setDate(current_date);
+            jEntry.setUpdated_date(null);
             Boolean result = userservice.saveEntry(jEntry);
             status = 1;
             response.put("result", jEntry);
@@ -176,6 +187,7 @@ public class UserController {
         HashMap<String, Object> response = new HashMap();
         int status = 0;
         try {
+            //String ObjIdToStringId= id.toHexString();
             HashMap<String, Object> old = userservice.findById(id);
             long total = ((Number) old.get("total")).longValue();
             if (total <= 0) {
@@ -200,36 +212,24 @@ public class UserController {
                 return ResponseEntity.status(200).body(response);
             }
 
-            if (!body.has("username")) {
-                response.put("result", null);
-                response.put("status", status);
-                response.put("message", "username not found");
-                return ResponseEntity.status(200).body(response);
-            } else if(username.equals(null) || username.isEmpty()){
-                response.put("result", null);
-                response.put("status", status);
-                response.put("message", "username required");
-                return ResponseEntity.status(200).body(response);
-            }
-
-            if (!body.has("password")) {
-                response.put("result", null);
-                response.put("status", status);
-                response.put("message", "password not found");
-                return ResponseEntity.status(200).body(response);
-            } else if(password.equals(null) || password.isEmpty()){
-                response.put("result", null);
-                response.put("status", status);
-                response.put("message", "password required");
-                return ResponseEntity.status(200).body(response);
-            }
-
             LocalDateTime current_date = LocalDateTime.now();
 
             User jEntry = (User) old.get("result");
             jEntry.setName(name);
-            jEntry.setUsername(username);
-            jEntry.setPassword(password);
+            if(!username.equals("") && !username.equals(null) && !username.isEmpty()){
+                HashMap<String, Object> checkuserid = userservice.findByUserNameAndNotEqualId(id,username);
+                long total_checkuserid = ((Number) checkuserid.get("total")).longValue();
+                if (total_checkuserid > 0) {
+                    response.put("result", null);
+                    response.put("status", status);
+                    response.put("message", "username already exist!");
+                    return ResponseEntity.status(200).body(response);
+                }
+                jEntry.setUsername(username);
+            }
+            if(!password.equals("") && !password.equals(null) && !password.isEmpty()){
+                jEntry.setPassword(password);
+            }
             jEntry.setUpdated_date(current_date);
             Boolean result = userservice.saveEntry(jEntry);
             status = 1;
