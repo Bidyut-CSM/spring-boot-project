@@ -10,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -25,19 +26,26 @@ public class JournalEntryService {
     @Autowired
     private UserService userservice;
 
-    public Boolean saveEntry(JournalEntryV2 journalEntryV2,ObjectId userId) {
-        HashMap<String, Object> user = userservice.findById(userId);
-        long total = ((Number) user.get("total")).longValue();
-        if (total <= 0) {
-            return false;
-        }
-        User userIs = (User) user.get("result");
-        JournalEntryV2 saved = journalEntryRepository.save(journalEntryV2);
-        userIs.getJournalEntries().add(saved);
-        userservice.saveEntry(userIs);
-        return true;
+    //@Transactional
+    public Boolean saveEntry(JournalEntryV2 journalEntryV2,ObjectId userId) throws Exception {
+       try {
+           HashMap<String, Object> user = userservice.findById(userId);
+           long total = ((Number) user.get("total")).longValue();
+           if (total <= 0) {
+               return false;
+           }
+           User userIs = (User) user.get("result");
+           JournalEntryV2 saved = journalEntryRepository.save(journalEntryV2);
+           userIs.getJournalEntries().add(saved);
+           userservice.saveEntry(userIs);
+           return true;
+       } catch (Exception e) {
+           System.out.println(e.getMessage());
+           throw new Exception(e.getMessage());
+//           throw new RuntimeException(e.getMessage());
+       }
     }
-
+    
     public Boolean saveEntry(JournalEntryV2 journalEntryV2) {
         JournalEntryV2 saved = journalEntryRepository.save(journalEntryV2);
         return true;
