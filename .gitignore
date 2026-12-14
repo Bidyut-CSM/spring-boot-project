@@ -31,6 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
-
+ 
 credentials.txt
-/src/main/resources/application-production.properties
+src/main/resources/application-production.properties
