@@ -26,7 +26,7 @@ public class JournalEntryService {
     @Autowired
     private UserService userservice;
 
-    //@Transactional
+    @Transactional
     public Boolean saveEntry(JournalEntryV2 journalEntryV2,ObjectId userId) throws Exception {
        try {
            HashMap<String, Object> user = userservice.findById(userId);

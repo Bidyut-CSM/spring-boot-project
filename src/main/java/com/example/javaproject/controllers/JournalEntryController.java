@@ -24,7 +24,7 @@ public class JournalEntryController {
 //        System.out.println("ID: " + jEntry.getId());
 //        System.out.println("Title: " + jEntry.getTitle());
 //        System.out.println("Title: " + jEntry.getContent());
-        journalEntryV1.put(jEntry.getId(), jEntry);
+        //journalEntryV1.put(jEntry.getId(), jEntry);
         return true;
     }
 
@@ -49,7 +49,7 @@ public class JournalEntryController {
         System.out.println("ID: " + id);
         System.out.println("Title: " + title);
         System.out.println("Query Content: " + content);
-        System.out.println("Content: " + jEntry.getContent());
+        //System.out.println("Content: " + jEntry.getContent());
         return journalEntryV1.get(id);
     }
 
