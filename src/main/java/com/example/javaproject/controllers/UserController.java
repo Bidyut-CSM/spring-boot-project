@@ -62,7 +62,7 @@ public class UserController {
                    data.put("name", item.getName());
                    data.put("username", item.getUsername());
                    data.put("password", item.getPassword());
-                   data.put("journal_entries", item.getJournalEntries());
+                   //data.put("journal_entries", item.getJournalEntries());
                    data.put("date", item.getDate().format(formatter));
                    data.put("updated_date", item.getUpdated_date() == null ? "" : item.getUpdated_date().format(formatter));
                    return data;
