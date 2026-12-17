@@ -47,4 +47,6 @@ public class User {
     @JsonFormat(pattern = "yyyy-MM-dd hh:mm:ss a")
     private LocalDateTime updated_date = null;
 
+    private List<String> roles;
+
 }

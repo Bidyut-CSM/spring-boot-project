@@ -7,9 +7,12 @@ import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -17,10 +20,14 @@ import java.util.Optional;
 @Service
 public class UserService {
 
+    private static final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
     @Autowired
     private UserRepository userrepository;
 
     public Boolean saveEntry(User user) {
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setRoles(Arrays.asList("USER"));
         userrepository.save(user);
         return true;
     }
@@ -39,6 +46,8 @@ public class UserService {
         return userrepository.searchByName(pageable,search);
     }
 
+
+
     public HashMap<String, Object> findById(ObjectId id) {
         Optional<User> result = userrepository.findById(id);
         long total = userrepository.countById(id);
@@ -48,6 +57,9 @@ public class UserService {
         return response;
     }
 
+//    public Optional<User> findByUserName(String username) {
+//        return userrepository.findByUserName(username);
+//    }
     public HashMap<String, Object> findByUserName(String username) {
         Optional<User> result = userrepository.findByUserName(username);
         long total = userrepository.countByUserName(username);
