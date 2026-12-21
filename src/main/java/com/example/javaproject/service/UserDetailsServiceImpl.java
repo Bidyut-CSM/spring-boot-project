@@ -1,6 +1,7 @@
 package com.example.javaproject.service;
 
 import com.example.javaproject.entity.User;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -16,7 +17,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     private UserService userservice;
 
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+    public UserDetails loadUserByUsername(@NonNull String username) throws UsernameNotFoundException {
         HashMap<String, Object> user = userservice.findByUserName(username);
         long total = ((Number) user.get("total")).longValue();
         if (total <= 0) {

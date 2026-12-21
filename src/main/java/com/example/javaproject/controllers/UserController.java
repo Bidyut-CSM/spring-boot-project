@@ -194,7 +194,7 @@ public class UserController {
             if (total <= 0) {
                 response.put("result", null);
                 response.put("status", status);
-                response.put("message", "Journal entry not found");
+                response.put("message", "User not found");
                 return ResponseEntity.status(200).body(response);
             }
 
