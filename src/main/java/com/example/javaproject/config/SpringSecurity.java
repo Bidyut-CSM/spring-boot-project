@@ -4,6 +4,8 @@ import com.example.javaproject.service.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -19,47 +21,42 @@ public class SpringSecurity {
     @Autowired
     private UserDetailsServiceImpl userDetailsService;
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
+    @Autowired
+    private RequestHeaderFilter requestHeaderFilter;
 
-        http
-                .csrf(csrf -> csrf.disable())
-
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/jouranl-v2/**",
-                                "/user/**"
-                        ).authenticated()
-
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
-
-                        .anyRequest().permitAll()
-                )
-
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                );
-
-        return http.build();
-    }
-//    @Override
-//    protected void configure(HttpSecurity http) throws Exception {
-//        http.authorizeRequests()
-//                .antMatchers("/jouranl-v2/**", "/user/**").authenticated()
-//                .antMatchers("/admin/**").hasRole("ADMIN")
-//                .anyRequest().permitAll();
-//        http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS).and().csrf().disable();
-//        //http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
-//    }
-
-//    @Override
-//    protected void configure(AuthenticationManagerBuilder auth) throws Exception {
-//        auth.userDetailsService(userDetailsService).passwordEncoder(passwordEncoder());
-//    }
-
+    // Password encryption
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    // Authentication provider
+    @Bean
+    public AuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder());
+        return provider;
+    }
+
+    // Security configuration
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http)  throws Exception {
+        http.csrf(csrf -> csrf.disable())
+        .authenticationProvider(authenticationProvider())
+        .addFilterBefore(
+               requestHeaderFilter, UsernamePasswordAuthenticationFilter.class
+        )
+        .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/user/create").permitAll()
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/jouranl-v2/**", "/user/**").authenticated()
+                        .anyRequest().permitAll()
+                )
+                // Enable HTTP Basic Authentication
+                .httpBasic(basic -> {})
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                );
+        return http.build();
     }
 }

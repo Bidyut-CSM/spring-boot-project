@@ -19,14 +19,23 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         HashMap<String, Object> user = userservice.findByUserName(username);
         long total = ((Number) user.get("total")).longValue();
-        if (total > 0) {
-            User useris = ((User) user.get("result"));
-            return org.springframework.security.core.userdetails.User.builder()
-                    .username(useris.getUsername())
-                    .password(useris.getPassword())
-                    .roles(useris.getRoles().toArray(new String[0]))
-                    .build();
+        if (total <= 0) {
+            throw new UsernameNotFoundException("User not found with username: " + username);
         }
-        throw new UsernameNotFoundException("User not found with username: " + username);
+        User users = (User) user.get("result");
+        if (users.getRoles() == null || users.getRoles().isEmpty()) {
+            throw new UsernameNotFoundException("User has no assigned roles");
+        }
+//        return org.springframework.security.core.userdetails.User.builder()
+//                .username(users.getUsername())
+//                .password(users.getPassword())
+//                .roles(users.getRoles().toArray(new String[0]))
+//                .build();
+        return org.springframework.security.core.userdetails.User
+                .withUsername(users.getUsername())
+                .password(users.getPassword())
+                .roles(users.getRoles().toArray(new String[0]))
+                .build();
+
     }
 }

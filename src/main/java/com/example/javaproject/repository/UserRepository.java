@@ -22,16 +22,12 @@ public interface UserRepository extends MongoRepository<User, ObjectId> {
             String search
     );
 
-    @Query("{ 'and': [ " +
-            "{ 'username': ?0 }, " +
-            "] }")
+    @Query("{ 'username': ?0 }")
     Optional<User> findByUserName(
             String username
     );
 
-    @Query(value = "{ '$and': [ " +
-            "{ 'username': ?0 } " +
-            "] }", count = true)
+    @Query(value = "{ 'username': ?0 }", count = true)
     long countByUserName(String username);
 
     @Query(value = "{ '$and': ["+

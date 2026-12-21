@@ -64,7 +64,7 @@ public class UserService {
         Optional<User> result = userrepository.findByUserName(username);
         long total = userrepository.countByUserName(username);
         HashMap<String, Object> response = new HashMap();
-        response.put("result",result);
+        response.put("result",result.orElse(null));
         response.put("total",total);
         return response;
     }
@@ -73,7 +73,7 @@ public class UserService {
         Optional<User> result = userrepository.findByUserNameAndNotEqualId(username,id);
         long total = userrepository.cuntByUserNameAndNotEqualId(username,id);
         HashMap<String, Object> response = new HashMap();
-        response.put("result",result);
+        response.put("result",result.orElse(null));
         response.put("total",total);
         return response;
     }
