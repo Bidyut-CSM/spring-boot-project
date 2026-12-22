@@ -7,8 +7,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-
+import java.util.List;
 import java.util.HashMap;
+import java.util.Optional;
 
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
@@ -18,24 +19,27 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(@NonNull String username) throws UsernameNotFoundException {
-        HashMap<String, Object> user = userservice.findByUserName(username);
-        long total = ((Number) user.get("total")).longValue();
+        User userdata = userservice.findByUserNameV2(username);
+        long total = userservice.countByUserNameV2(username);
         if (total <= 0) {
             throw new UsernameNotFoundException("User not found with username: " + username);
         }
-        User users = (User) user.get("result");
-        if (users.getRoles() == null || users.getRoles().isEmpty()) {
+        List<String> roles= userdata.getRoles();
+        String user_name= userdata.getUsername();
+        String password= userdata.getPassword();
+
+        if (roles == null || roles.isEmpty()) {
             throw new UsernameNotFoundException("User has no assigned roles");
         }
 //        return org.springframework.security.core.userdetails.User.builder()
-//                .username(users.getUsername())
-//                .password(users.getPassword())
-//                .roles(users.getRoles().toArray(new String[0]))
+//                .username(user_name)
+//                .password(password)
+//                .roles(roles.toArray(new String[0]))
 //                .build();
         return org.springframework.security.core.userdetails.User
-                .withUsername(users.getUsername())
-                .password(users.getPassword())
-                .roles(users.getRoles().toArray(new String[0]))
+                .withUsername(user_name)
+                .password(password)
+                .roles(roles.toArray(new String[0]))
                 .build();
 
     }

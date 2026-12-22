@@ -57,14 +57,17 @@ public class UserService {
         return response;
     }
 
-//    public Optional<User> findByUserName(String username) {
-//        return userrepository.findByUserName(username);
-//    }
+    public User findByUserNameV2(String username) {
+        return userrepository.findByUserName(username);
+    }
+    public long countByUserNameV2(String username) {
+        return userrepository.countByUserName(username);
+    }
     public HashMap<String, Object> findByUserName(String username) {
-        Optional<User> result = userrepository.findByUserName(username);
+        User result = userrepository.findByUserName(username);
         long total = userrepository.countByUserName(username);
         HashMap<String, Object> response = new HashMap();
-        response.put("result",result.orElse(null));
+        response.put("result",result);
         response.put("total",total);
         return response;
     }

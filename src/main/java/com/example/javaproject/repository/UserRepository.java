@@ -23,7 +23,7 @@ public interface UserRepository extends MongoRepository<User, ObjectId> {
     );
 
     @Query("{ 'username': ?0 }")
-    Optional<User> findByUserName(
+    User findByUserName(
             String username
     );
 

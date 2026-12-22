@@ -11,11 +11,9 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
 import jakarta.validation.constraints.NotBlank;
 
-
-@Document(collection = "journal_entries")
-
 @Getter
 @Setter
+@Document(collection = "journal_entries")
 public class JournalEntryV2 {
 
     @Id
