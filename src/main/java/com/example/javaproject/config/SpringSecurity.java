@@ -14,15 +14,24 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableWebSecurity
 public class SpringSecurity {
+    @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper().findAndRegisterModules();
+    }
+
     @Autowired
     private UserDetailsServiceImpl userDetailsService;
 
     @Autowired
     private RequestHeaderFilter requestHeaderFilter;
+
+    @Autowired
+    private CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
 
     // Password encryption
     @Bean
@@ -35,6 +44,8 @@ public class SpringSecurity {
     public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
+        // Allow UsernameNotFoundException to reach the entry point
+        provider.setHideUserNotFoundExceptions(false);
         return provider;
     }
 
@@ -52,8 +63,13 @@ public class SpringSecurity {
                         .requestMatchers("/jouranl-v2/**", "/user/**").authenticated()
                         .anyRequest().permitAll()
                 )
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(customAuthenticationEntryPoint)
+                )
                 // Enable HTTP Basic Authentication
-                .httpBasic(basic -> {})
+                .httpBasic(basic -> basic
+                        .authenticationEntryPoint(customAuthenticationEntryPoint)
+                )
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 );
