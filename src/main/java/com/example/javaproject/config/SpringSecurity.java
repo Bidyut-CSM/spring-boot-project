@@ -2,9 +2,12 @@ package com.example.javaproject.config;
 
 import com.example.javaproject.service.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,8 +30,8 @@ public class SpringSecurity {
     @Autowired
     private UserDetailsServiceImpl userDetailsService;
 
-    @Autowired
-    private RequestHeaderFilter requestHeaderFilter;
+//    @Autowired
+//    private RequestHeaderFilter requestHeaderFilter;
 
     @Autowired
     private CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
@@ -49,9 +52,35 @@ public class SpringSecurity {
         return provider;
     }
 
+    @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationProvider authenticationProvider
+    ) {
+        return new ProviderManager(authenticationProvider);
+        //return new org.springframework.security.authentication.ProviderManager(authenticationProvider());
+    }
+
+    ///////////// create request header filter @Bean for user basic token decode and get the username and password. So that I added below 2 methods requestHeaderFilter() and requestHeaderFilterRegistration(). To disable automatic header token validation and set decrypt username and password. And comment .httpBasic() in securityFilterChain() method add "RequestHeaderFilter requestHeaderFilter" parameter./////////////
+    // Request header filter
+    @Bean
+    public RequestHeaderFilter requestHeaderFilter(AuthenticationManager authenticationManager) {
+        return new RequestHeaderFilter(authenticationManager);
+    }
+    // Disable automatic servlet registration
+    @Bean
+    public FilterRegistrationBean<RequestHeaderFilter>
+    requestHeaderFilterRegistration(RequestHeaderFilter filter) {
+        FilterRegistrationBean<RequestHeaderFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+    ///////////// create request header filter @Bean for user basic token decode and get the username and password. So that I added below 2 methods requestHeaderFilter() and requestHeaderFilterRegistration(). To disable automatic header token validation and set decrypt username and password. And comment .httpBasic() in securityFilterChain() method add "RequestHeaderFilter requestHeaderFilter" parameter./////////////
+
     // Security configuration
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)  throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            RequestHeaderFilter requestHeaderFilter)  throws Exception {
         http.csrf(csrf -> csrf.disable())
         .authenticationProvider(authenticationProvider())
         .addFilterBefore(
@@ -66,10 +95,10 @@ public class SpringSecurity {
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(customAuthenticationEntryPoint)
                 )
-                // Enable HTTP Basic Authentication
-                .httpBasic(basic -> basic
-                        .authenticationEntryPoint(customAuthenticationEntryPoint)
-                )
+//                // Enable HTTP Basic Authentication
+//                .httpBasic(basic -> basic
+//                        .authenticationEntryPoint(customAuthenticationEntryPoint)
+//                )
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 );
