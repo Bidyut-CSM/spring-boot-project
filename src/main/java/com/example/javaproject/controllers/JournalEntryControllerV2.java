@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
@@ -30,14 +31,17 @@ public class JournalEntryControllerV2 {
     private UserService userservice;
 
 
-    @GetMapping("list/{userid}")
-    public HashMap<String,Object> getAll(
-            @PathVariable ObjectId userid,
-            @RequestParam(required = false) String search,
+    @GetMapping("list")
+    public ResponseEntity<HashMap<String, Object>> getAll(
             @RequestParam(required = false,defaultValue = "1") int page,
             @RequestParam(required = false,defaultValue = "10") int limit,
-            @RequestParam(required = false, defaultValue = "desc") String sortDirection
+            @RequestBody JsonNode body
     ){
+        String search = body.path("search").asText().trim();
+        String sortDirection = body.path("sortDirection").asText().trim();
+        String useridString = body.path("userid").asText().trim();
+        ObjectId userid = new ObjectId(useridString);
+
         String search_ = (search==null || search.equals("")) ? "" : search.toLowerCase(Locale.ROOT).trim();
         int page_ = (page <=0 ) ? 1 : page;
         int limit_ = (limit <=0 ) ? 10 : limit;
@@ -71,7 +75,9 @@ public class JournalEntryControllerV2 {
         response.put("total_pages", result.getTotalPages());
         response.put("first_page", result.isFirst());
         response.put("last_page", result.isLast());
-        return response;
+        response.put("status", 1);
+        response.put("message", "success");
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
     @PostMapping("create")
@@ -86,12 +92,12 @@ public class JournalEntryControllerV2 {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user id not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(userIdStr.equals(null) || userIdStr.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user id required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             ObjectId userId = new ObjectId(userIdStr);
@@ -100,24 +106,24 @@ public class JournalEntryControllerV2 {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "title not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(title.equals(null) || title.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "title required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             if (!body.has("content")) {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "content not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(content.equals(null) || content.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "content required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             HashMap<String, Object> user = userservice.findById(userId);
@@ -126,7 +132,7 @@ public class JournalEntryControllerV2 {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user not found!");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
             User userIs = (User) user.get("result");
 
@@ -142,12 +148,12 @@ public class JournalEntryControllerV2 {
             response.put("result", jEntry);
             response.put("status", status);
             response.put("message", "success");
-            return ResponseEntity.status(201).body(response);
+            return ResponseEntity.status(201).contentType(MediaType.APPLICATION_JSON).body(response);
         } catch (Exception e){
             response.put("result", null);
             response.put("status", status);
             response.put("message", "failed! "+e.getMessage());
-            return ResponseEntity.status(500).body(response);
+            return ResponseEntity.status(500).contentType(MediaType.APPLICATION_JSON).body(response);
         }
     }
 
@@ -161,7 +167,7 @@ public class JournalEntryControllerV2 {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "data_list not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
             data_list = body.path("data_list");
             List<JournalEntryV2> save_list = new ArrayList<>();
@@ -170,13 +176,13 @@ public class JournalEntryControllerV2 {
                    response.put("result", null);
                    response.put("status", status);
                    response.put("message", "title not found in data_list");
-                   return ResponseEntity.status(200).body(response);
+                   return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
                }
                 if(!item.has("content")){
                     response.put("result", null);
                     response.put("status", status);
                     response.put("message", "content not found in data_list");
-                    return ResponseEntity.status(200).body(response);
+                    return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
                 }
                 JournalEntryV2 jEntry = new JournalEntryV2();
                 jEntry.setTitle(item.path("title").asText().trim());
@@ -190,12 +196,12 @@ public class JournalEntryControllerV2 {
             response.put("result", result);
             response.put("status", status);
             response.put("message", "success");
-            return ResponseEntity.status(201).body(response);
+            return ResponseEntity.status(201).contentType(MediaType.APPLICATION_JSON).body(response);
         } catch (Exception e){
             response.put("result", null);
             response.put("status", status);
             response.put("message", "failed! "+e.getMessage());
-            return ResponseEntity.status(500).body(response);
+            return ResponseEntity.status(500).contentType(MediaType.APPLICATION_JSON).body(response);
         }
     }
 //    public ResponseEntity<HashMap<String, Object>> createEntry(@RequestBody JournalEntryV2 jEntry){
@@ -219,7 +225,7 @@ public class JournalEntryControllerV2 {
         response.put("result",result.get("result"));
         response.put("total",result.get("total"));
         response.put("status",1);
-        return ResponseEntity.status(200).body(response);
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
     @DeleteMapping("delete-journal/{id}/{userid}")
@@ -232,7 +238,7 @@ public class JournalEntryControllerV2 {
         HashMap<String, Object> response = new HashMap();
         response.put("result",result);
         response.put("status",1);
-        return ResponseEntity.status(200).body(response);
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
     @PutMapping("update/{id}")
@@ -249,7 +255,7 @@ public class JournalEntryControllerV2 {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "Journal entry not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             String title = body.path("title").asText().trim();
@@ -259,7 +265,7 @@ public class JournalEntryControllerV2 {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user id not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(userIdStr.equals(null) || userIdStr.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
@@ -271,24 +277,24 @@ public class JournalEntryControllerV2 {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "title not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(title.equals(null) || title.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "title required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             if (!body.has("content")) {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "content not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(content.equals(null) || content.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "content required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             HashMap<String, Object> user = userservice.findById(userId);
@@ -297,7 +303,7 @@ public class JournalEntryControllerV2 {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user not found!");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
             User userIs = (User) user.get("result");
             LocalDateTime current_date = LocalDateTime.now();
@@ -311,12 +317,12 @@ public class JournalEntryControllerV2 {
             response.put("result", jEntry);
             response.put("status", status);
             response.put("message", "Updated successfully.");
-            return ResponseEntity.status(200).body(response);
+            return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
         } catch (Exception e){
             response.put("result", null);
             response.put("status", status);
             response.put("message", "failed! "+e.getMessage());
-            return ResponseEntity.status(500).body(response);
+            return ResponseEntity.status(500).contentType(MediaType.APPLICATION_JSON).body(response);
         }
     }
 }

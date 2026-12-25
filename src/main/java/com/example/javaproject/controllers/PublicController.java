@@ -5,6 +5,7 @@ import com.example.javaproject.entity.User;
 import com.example.javaproject.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
@@ -28,7 +29,7 @@ public class PublicController {
         String message = "Ok. from "+appName;
         response.put("status", 1);
         response.put("message", message);
-        return ResponseEntity.status(200).body(response);
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
 }

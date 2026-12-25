@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
@@ -30,12 +31,13 @@ public class UserController {
 
 
     @GetMapping("list")
-    public HashMap<String,Object> getAllUser(
-            @RequestParam(required = false) String search,
+    public ResponseEntity<HashMap<String, Object>> getAllUser(
             @RequestParam(required = false,defaultValue = "1") int page,
             @RequestParam(required = false,defaultValue = "10") int limit,
-            @RequestParam(required = false, defaultValue = "desc") String sortDirection
+            @RequestBody JsonNode body
     ){
+        String search = body.path("search").asText().trim();
+        String sortDirection = body.path("sortDirection").asText().trim();
         String search_ = (search==null || search.equals("")) ? "" : search.toLowerCase(Locale.ROOT).trim();
         int page_ = (page <=0 ) ? 1 : page;
         int limit_ = (limit <=0 ) ? 10 : limit;
@@ -77,7 +79,9 @@ public class UserController {
         response.put("total_pages", result.getTotalPages());
         response.put("first_page", result.isFirst());
         response.put("last_page", result.isLast());
-        return response;
+        response.put("status", 1);
+        response.put("message", "success");
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
     @PostMapping("create")
@@ -92,24 +96,24 @@ public class UserController {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "name not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(name.equals(null) || name.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "name required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             if (!body.has("username")) {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "username not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(username.equals(null) || username.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "username required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             if (!body.has("password")) {
@@ -121,7 +125,7 @@ public class UserController {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "password required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             HashMap<String, Object> old = userservice.findByUserName(username);
@@ -130,7 +134,7 @@ public class UserController {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "username already exist!");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             LocalDateTime current_date = LocalDateTime.now();
@@ -145,12 +149,12 @@ public class UserController {
             response.put("result", jEntry);
             response.put("status", status);
             response.put("message", "success");
-            return ResponseEntity.status(201).body(response);
+            return ResponseEntity.status(201).contentType(MediaType.APPLICATION_JSON).body(response);
         } catch (Exception e){
             response.put("result", null);
             response.put("status", status);
             response.put("message", "failed! "+e.getMessage());
-            return ResponseEntity.status(500).body(response);
+            return ResponseEntity.status(500).contentType(MediaType.APPLICATION_JSON).body(response);
         }
     }
 
@@ -165,7 +169,7 @@ public class UserController {
         response.put("result",result.get("result"));
         response.put("total",result.get("total"));
         response.put("status",1);
-        return ResponseEntity.status(200).body(response);
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
     @DeleteMapping("delete-user/{id}")
@@ -177,7 +181,7 @@ public class UserController {
         HashMap<String, Object> response = new HashMap();
         response.put("result",result);
         response.put("status",1);
-        return ResponseEntity.status(200).body(response);
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
     @PutMapping("update/{id}")
@@ -195,7 +199,7 @@ public class UserController {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "User not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             String name = body.path("name").asText().trim();
@@ -205,12 +209,12 @@ public class UserController {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "name not found");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             } else if(name.equals(null) || name.isEmpty()){
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "name required");
-                return ResponseEntity.status(200).body(response);
+                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
             LocalDateTime current_date = LocalDateTime.now();
@@ -224,7 +228,7 @@ public class UserController {
                     response.put("result", null);
                     response.put("status", status);
                     response.put("message", "username already exist!");
-                    return ResponseEntity.status(200).body(response);
+                    return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
                 }
                 jEntry.setUsername(username);
             }
@@ -237,12 +241,12 @@ public class UserController {
             response.put("result", jEntry);
             response.put("status", status);
             response.put("message", "Updated successfully.");
-            return ResponseEntity.status(200).body(response);
+            return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
         } catch (Exception e){
             response.put("result", null);
             response.put("status", status);
             response.put("message", "failed! "+e.getMessage());
-            return ResponseEntity.status(500).body(response);
+            return ResponseEntity.status(500).contentType(MediaType.APPLICATION_JSON).body(response);
         }
     }
 }

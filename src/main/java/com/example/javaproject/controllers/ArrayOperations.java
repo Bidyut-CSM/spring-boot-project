@@ -1,6 +1,7 @@
 package com.example.javaproject.controllers;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -52,7 +53,7 @@ public class ArrayOperations {
         response.put("student",value);
         response.put("total",total);
         //return ResponseEntity.ok(response);
-        return ResponseEntity.status(200).body(response);
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
     @PostMapping("/filter-vlaue-byid")
@@ -71,7 +72,7 @@ public class ArrayOperations {
         response.put("student",list);
         response.put("total",total);
         //return ResponseEntity.ok(response);
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 
 
@@ -97,6 +98,6 @@ public class ArrayOperations {
 
         response.put("student",result);
         response.put("total",total);
-        return ResponseEntity.status(200).body(response);
+        return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
     }
 }

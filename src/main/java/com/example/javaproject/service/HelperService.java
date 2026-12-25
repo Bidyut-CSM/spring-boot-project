@@ -1,5 +1,6 @@
 package com.example.javaproject.service;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -36,4 +37,16 @@ public class HelperService {
         }
         return encodedString;
     }
+
+    public boolean isJsonRequest(HttpServletRequest request) {
+        Boolean contentType = false;
+        try {
+            String contentTypeis = request.getContentType();
+            contentType = contentTypeis != null && contentTypeis.toLowerCase().contains("application/json");
+        } catch (Exception e) {
+            System.out.println("isJsonRequest error: " + e.getMessage());
+        }
+        return contentType;
+    }
+
 }
