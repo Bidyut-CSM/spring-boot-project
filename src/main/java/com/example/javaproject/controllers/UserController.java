@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
 
@@ -27,6 +28,9 @@ import java.util.stream.Collectors;
 public class UserController {
 
     @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
     private UserService userservice;
 
 
@@ -36,6 +40,8 @@ public class UserController {
             @RequestParam(required = false,defaultValue = "10") int limit,
             @RequestBody JsonNode body
     ){
+        HashMap<String, Object> response = new HashMap<>();
+        try {
         String search = body.path("search").asText().trim();
         String sortDirection = body.path("sortDirection").asText().trim();
         String search_ = (search==null || search.equals("")) ? "" : search.toLowerCase(Locale.ROOT).trim();
@@ -71,7 +77,7 @@ public class UserController {
                })
                .collect(Collectors.toList());
 
-        HashMap<String, Object> response = new HashMap<>();
+
         response.put("data", list);
         response.put("current_page", result.getNumber() + 1);
         response.put("per_page", result.getSize());
@@ -82,6 +88,12 @@ public class UserController {
         response.put("status", 1);
         response.put("message", "success");
         return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
+        } catch (Exception e) {
+            System.out.printf("Exception: %s%n", e.getMessage());
+            response.put("status", 0);
+            response.put("message", "failed");
+            return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
+        }
     }
 
     @PostMapping("create")
@@ -141,7 +153,7 @@ public class UserController {
             User jEntry = new User();
             jEntry.setName(name);
             jEntry.setUsername(username);
-            jEntry.setPassword(password);
+            jEntry.setPassword(passwordEncoder.encode(password));
             jEntry.setDate(current_date);
             jEntry.setUpdated_date(null);
             Boolean result = userservice.saveEntry(jEntry);
@@ -233,7 +245,7 @@ public class UserController {
                 jEntry.setUsername(username);
             }
             if(!password.equals("") && !password.equals(null) && !password.isEmpty()){
-                jEntry.setPassword(password);
+                jEntry.setPassword(passwordEncoder.encode(password));
             }
             jEntry.setUpdated_date(current_date);
             Boolean result = userservice.saveEntry(jEntry);

@@ -13,6 +13,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
 
@@ -37,10 +39,12 @@ public class JournalEntryControllerV2 {
             @RequestParam(required = false,defaultValue = "10") int limit,
             @RequestBody JsonNode body
     ){
+        User userDetails = userservice.AuthenticateUser();
+
         String search = body.path("search").asText().trim();
         String sortDirection = body.path("sortDirection").asText().trim();
-        String useridString = body.path("userid").asText().trim();
-        ObjectId userid = new ObjectId(useridString);
+        //String useridString = body.path("userid").asText().trim();
+        ObjectId userid = userDetails== null ? null : userDetails.getId();// new ObjectId(useridString);
 
         String search_ = (search==null || search.equals("")) ? "" : search.toLowerCase(Locale.ROOT).trim();
         int page_ = (page <=0 ) ? 1 : page;
@@ -85,22 +89,19 @@ public class JournalEntryControllerV2 {
         HashMap<String, Object> response = new HashMap();
         int status = 0;
         try {
+            User userDetails = userservice.AuthenticateUser();
+
             String title = body.path("title").asText().trim();
             String content = body.path("content").asText().trim();
-            String userIdStr = body.path("userid").asText();
-            if (!body.has("userid")) {
+            //String userIdStr = body.path("userid").asText();
+            if (userDetails==null) {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user id not found");
                 return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
-            } else if(userIdStr.equals(null) || userIdStr.isEmpty()){
-                response.put("result", null);
-                response.put("status", status);
-                response.put("message", "user id required");
-                return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
             }
 
-            ObjectId userId = new ObjectId(userIdStr);
+            ObjectId userId = userDetails.getId();// new ObjectId(userIdStr);
 
             if (!body.has("title")) {
                 response.put("result", null);
@@ -260,19 +261,15 @@ public class JournalEntryControllerV2 {
 
             String title = body.path("title").asText().trim();
             String content = body.path("content").asText().trim();
-            String userIdStr = body.path("userid").asText();
-            if (!body.has("userid")) {
+            //String userIdStr = body.path("userid").asText();
+            User userDetails = userservice.AuthenticateUser();
+            if (userDetails==null) {
                 response.put("result", null);
                 response.put("status", status);
                 response.put("message", "user id not found");
                 return ResponseEntity.status(200).contentType(MediaType.APPLICATION_JSON).body(response);
-            } else if(userIdStr.equals(null) || userIdStr.isEmpty()){
-                response.put("result", null);
-                response.put("status", status);
-                response.put("message", "user id required");
-                return ResponseEntity.status(200).body(response);
             }
-            ObjectId userId = new ObjectId(userIdStr);
+            ObjectId userId =userDetails.getId();// new ObjectId(userIdStr);
             if (!body.has("title")) {
                 response.put("result", null);
                 response.put("status", status);

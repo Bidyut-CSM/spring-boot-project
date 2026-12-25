@@ -28,44 +28,38 @@ public class SpringSecurity {
     }
 
     @Autowired
-    private UserDetailsServiceImpl userDetailsService;
+    private CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
+
+//    @Autowired
+//    private UserDetailsServiceImpl userDetailsService;
 
 //    @Autowired
 //    private RequestHeaderFilter requestHeaderFilter;
 
-    @Autowired
-    private CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
-
-    // Password encryption
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
     // Authentication provider
     @Bean
-    public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        provider.setPasswordEncoder(passwordEncoder());
-        // Allow UsernameNotFoundException to reach the entry point
+    public AuthenticationProvider authenticationProvider(
+            UserDetailsServiceImpl userDetailsService,
+            PasswordEncoder passwordEncoder
+    ) {
+        DaoAuthenticationProvider provider =  new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
         provider.setHideUserNotFoundExceptions(false);
         return provider;
     }
 
+    // Authentication manager
     @Bean
-    public AuthenticationManager authenticationManager(
-            AuthenticationProvider authenticationProvider
-    ) {
+    public AuthenticationManager authenticationManager(AuthenticationProvider authenticationProvider) {
         return new ProviderManager(authenticationProvider);
-        //return new org.springframework.security.authentication.ProviderManager(authenticationProvider());
     }
 
     ///////////// create request header filter @Bean for user basic token decode and get the username and password. So that I added below 2 methods requestHeaderFilter() and requestHeaderFilterRegistration(). To disable automatic header token validation and set decrypt username and password. And comment .httpBasic() in securityFilterChain() method add "RequestHeaderFilter requestHeaderFilter" parameter./////////////
     // Request header filter
-    @Bean
-    public RequestHeaderFilter requestHeaderFilter(AuthenticationManager authenticationManager) {
-        return new RequestHeaderFilter(authenticationManager);
-    }
+//    @Bean
+//    public RequestHeaderFilter requestHeaderFilter(AuthenticationManager authenticationManager) {
+//        return new RequestHeaderFilter(authenticationManager);
+//    }
     // Disable automatic servlet registration
     @Bean
     public FilterRegistrationBean<RequestHeaderFilter>
@@ -80,13 +74,14 @@ public class SpringSecurity {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            RequestHeaderFilter requestHeaderFilter)  throws Exception {
+            RequestHeaderFilter requestHeaderFilter,
+            AuthenticationProvider authenticationProvider)  throws Exception {
         http.csrf(csrf -> csrf.disable())
-        .authenticationProvider(authenticationProvider())
-        .addFilterBefore(
-               requestHeaderFilter, UsernamePasswordAuthenticationFilter.class
-        )
-        .authorizeHttpRequests(auth -> auth
+                .authenticationProvider(authenticationProvider)
+                .addFilterBefore(
+                        requestHeaderFilter, UsernamePasswordAuthenticationFilter.class
+                )
+                .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/user/create").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/jouranl-v2/**", "/user/**").authenticated()

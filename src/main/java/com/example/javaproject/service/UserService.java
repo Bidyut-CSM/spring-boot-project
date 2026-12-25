@@ -7,6 +7,9 @@ import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,13 +23,17 @@ import java.util.Optional;
 @Service
 public class UserService {
 
-    private static final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+//    @Autowired
+//    private PasswordEncoder passwordEncoder;
+
+   //private static final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Autowired
     private UserRepository userrepository;
 
     public Boolean saveEntry(User user) {
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+
         user.setRoles(Arrays.asList("USER"));
         userrepository.save(user);
         return true;
@@ -84,5 +91,15 @@ public class UserService {
     public Boolean deleteById(ObjectId id) {
         userrepository.deleteById(id);
         return true;
+    }
+
+    public User AuthenticateUser() {
+        Authentication authenticate_user = SecurityContextHolder.getContext().getAuthentication();
+        String username = "";
+        if (authenticate_user != null && authenticate_user.isAuthenticated() && !(authenticate_user instanceof AnonymousAuthenticationToken)) {
+            username = authenticate_user.getName();
+            return this.findByUserNameV2(username);
+        }
+        return null;
     }
 }

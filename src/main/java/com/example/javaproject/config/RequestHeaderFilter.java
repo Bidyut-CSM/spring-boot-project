@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
@@ -77,8 +78,8 @@ public class RequestHeaderFilter extends OncePerRequestFilter {
             if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank()) {
                 throw new IllegalArgumentException("Invalid credentials format");
             }
-            basic_username =helperService.base64decode(parts[0]);
-            basic_password =helperService.base64decode(parts[1]);
+            basic_username =parts[0];//helperService.base64decode(parts[0]);
+            basic_password =parts[1];//helperService.base64decode(parts[1]);
             // Create authentication request
             UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(basic_username,basic_password);
             authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -88,9 +89,17 @@ public class RequestHeaderFilter extends OncePerRequestFilter {
 
             // Set authenticated user
             SecurityContextHolder.getContext().setAuthentication(authentication);
+
             System.out.println("Basic Token Received: " + token + ". And username is:"+basic_username+" and password is:"+basic_password);
-            } catch (Exception exception) {
+            }  catch (AuthenticationException exception) {
+
+            SecurityContextHolder.clearContext();
+            System.out.println("Authentication failed: " + exception.getClass().getSimpleName());
+            System.out.println("Reason: " + exception.getMessage());
+
+            }catch (Exception exception) {
                 SecurityContextHolder.clearContext();
+                System.out.println("Failed in doFilterInternal! Reason: " + exception.getMessage());
             }
         }
 //        Enumeration<String> headerNames = request.getHeaderNames();
@@ -103,16 +112,27 @@ public class RequestHeaderFilter extends OncePerRequestFilter {
 
         // 2. REQUEST BASE64 DECODING
         HttpServletRequest processedRequest = request;
+
         if (bas64encryption && helperService.isJsonRequest(request)) {
             try {
                 byte[] requestBytes = request.getInputStream().readAllBytes();
                 if (requestBytes.length > 0) {
                     JsonNode jsonNode = objectMapper.readTree(requestBytes);
-                    if (jsonNode != null && jsonNode.has("request_data") && jsonNode.get("request_data").isTextual()) {
+                    if (jsonNode != null && jsonNode.has("request_data")) {
                         String encodedData = jsonNode.get("request_data").asText();
                         byte[] decodedData = Base64.getDecoder().decode(encodedData);
-                        processedRequest =  new CachedBodyHttpServletRequest(request, decodedData);
-                        System.out.println("Request Base64 decoding successful.");
+                        if(decodedData.length > 0){
+                            processedRequest =  new CachedBodyHttpServletRequest(request, decodedData);
+                            System.out.println("Request Base64 decoding successful.");
+                        } else {
+                            // Request empty content.
+                            processedRequest = new CachedBodyHttpServletRequest(request, requestBytes);
+                            System.out.println("Request empty content.");
+                        }
+                    } else {
+                        // Normal JSON request: preserve original body
+                        processedRequest = new CachedBodyHttpServletRequest(request, requestBytes);
+                        System.out.println("Normal JSON request received.");
                     }
                 }
             } catch (Exception exception) {
@@ -120,42 +140,37 @@ public class RequestHeaderFilter extends OncePerRequestFilter {
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST,"Invalid Base64 request data");
                 return;
             }
-
+        }
             // 3. RESPONSE BASE64 ENCODING
             ContentCachingResponseWrapper wrappedResponse = new ContentCachingResponseWrapper(response);
-
             try {
                 filterChain.doFilter(processedRequest, wrappedResponse);
-
-            } finally {
-
                 byte[] originalResponse = wrappedResponse.getContentAsByteArray();
-
+//                String contentType = wrappedResponse.getContentType();
+//                int status = wrappedResponse.getStatus();
                 if (bas64encryption && originalResponse.length > 0 &&
                         wrappedResponse.getContentType() != null &&
                         wrappedResponse.getContentType().contains("application/json") &&
                         wrappedResponse.getStatus() != HttpServletResponse.SC_NO_CONTENT) {
                     String encodedResponse = Base64.getEncoder().encodeToString(originalResponse);
-
                     String responseJson = objectMapper.writeValueAsString(
                             java.util.Map.of("response_data", encodedResponse)
                     );
-
                     wrappedResponse.resetBuffer();
                     wrappedResponse.setContentType("application/json");
                     wrappedResponse.setCharacterEncoding("UTF-8");
-                    wrappedResponse.getOutputStream().write(
-                            responseJson.getBytes(StandardCharsets.UTF_8)
-                    );
+                    wrappedResponse.getOutputStream().write( responseJson.getBytes(StandardCharsets.UTF_8));
                     System.out.println("Response Base64 encoding successful.");
                 }
                 wrappedResponse.copyBodyToResponse();
+            } catch (Exception exception) {
+                System.out.println("Response encoding failed: " + exception.getMessage());
+                response.sendError( HttpServletResponse.SC_BAD_REQUEST,"Invalid Base64 request data");
+                return;
             }
+
             System.out.println("========== REQUEST COMPLETED ==========");
 
-        } else {
-            filterChain.doFilter(request, response);
-        }
     }
 
     // Custom request wrapper containing the decoded JSON body
@@ -217,10 +232,6 @@ public class RequestHeaderFilter extends OncePerRequestFilter {
             return cachedBody.length;
         }
     }
-
-
-
-
 }
 
 
