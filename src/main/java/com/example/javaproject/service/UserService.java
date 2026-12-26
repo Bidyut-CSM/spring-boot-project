@@ -33,8 +33,6 @@ public class UserService {
     private UserRepository userrepository;
 
     public Boolean saveEntry(User user) {
-
-        user.setRoles(Arrays.asList("USER"));
         userrepository.save(user);
         return true;
     }
@@ -51,6 +49,13 @@ public class UserService {
             String search
     ) {
         return userrepository.searchByName(pageable,search);
+    }
+
+    public Page<User> searchByUserId(
+            Pageable pageable,
+            ObjectId id
+    ) {
+        return userrepository.searchByUserId(pageable,id);
     }
 
 

@@ -17,10 +17,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
@@ -33,18 +30,19 @@ public class UserController {
     @Autowired
     private UserService userservice;
 
-
-    @GetMapping("list")
+    @GetMapping("user")
     public ResponseEntity<HashMap<String, Object>> getAllUser(
             @RequestParam(required = false,defaultValue = "1") int page,
             @RequestParam(required = false,defaultValue = "10") int limit,
             @RequestBody JsonNode body
     ){
+        User userDetails = userservice.AuthenticateUser();
         HashMap<String, Object> response = new HashMap<>();
         try {
         String search = body.path("search").asText().trim();
         String sortDirection = body.path("sortDirection").asText().trim();
         String search_ = (search==null || search.equals("")) ? "" : search.toLowerCase(Locale.ROOT).trim();
+        ObjectId userid = userDetails== null ? null : userDetails.getId();
         int page_ = (page <=0 ) ? 1 : page;
         int limit_ = (limit <=0 ) ? 10 : limit;
 
@@ -53,13 +51,8 @@ public class UserController {
                 : Sort.Direction.DESC;
 
         Pageable pageable = PageRequest.of(page_ - 1, limit_, Sort.by(direction, "id"));
-        //List<JournalEntryV2> list;
-        Page<User> result;
-        if(search_.equals("")){
-            result = userservice.getAll(pageable,"");
-        } else {
-            result = userservice.searchByName(pageable,search_);
-        }
+
+        Page<User> result= userservice.searchByUserId(pageable,userid);
 
        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm:ss a");
        List<HashMap<String, Object>> list = result.getContent()
@@ -156,6 +149,7 @@ public class UserController {
             jEntry.setPassword(passwordEncoder.encode(password));
             jEntry.setDate(current_date);
             jEntry.setUpdated_date(null);
+            jEntry.setRoles(Arrays.asList("USER"));
             Boolean result = userservice.saveEntry(jEntry);
             status = 1;
             response.put("result", jEntry);

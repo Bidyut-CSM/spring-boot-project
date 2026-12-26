@@ -22,6 +22,14 @@ public interface UserRepository extends MongoRepository<User, ObjectId> {
             String search
     );
 
+    @Query(value = "{ '$and': ["+
+            "{ '_id': { '$eq': ?0 } }"+
+            "] }")
+    Page<User> searchByUserId(
+            Pageable pageable,
+            ObjectId id
+    );
+
     @Query("{ 'username': ?0 }")
     User findByUserName(
             String username

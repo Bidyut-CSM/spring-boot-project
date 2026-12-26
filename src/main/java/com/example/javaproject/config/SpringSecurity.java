@@ -2,6 +2,7 @@ package com.example.javaproject.config;
 
 import com.example.javaproject.service.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,6 +23,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Configuration
 @EnableWebSecurity
 public class SpringSecurity {
+    @Value("${spring.application.skip-authentication}")
+    private String[] permitAllUrls;
+
+    @Value("${spring.application.authentication-url}")
+    private String[] authenticationUrl;
+
     @Bean
     public ObjectMapper objectMapper() {
         return new ObjectMapper().findAndRegisterModules();
@@ -30,18 +37,15 @@ public class SpringSecurity {
     @Autowired
     private CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
 
-//    @Autowired
-//    private UserDetailsServiceImpl userDetailsService;
+    @Autowired
+    private UserDetailsServiceImpl userDetailsService;
 
-//    @Autowired
-//    private RequestHeaderFilter requestHeaderFilter;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     // Authentication provider
     @Bean
-    public AuthenticationProvider authenticationProvider(
-            UserDetailsServiceImpl userDetailsService,
-            PasswordEncoder passwordEncoder
-    ) {
+    public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider =  new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         provider.setHideUserNotFoundExceptions(false);
@@ -53,23 +57,6 @@ public class SpringSecurity {
     public AuthenticationManager authenticationManager(AuthenticationProvider authenticationProvider) {
         return new ProviderManager(authenticationProvider);
     }
-
-    ///////////// create request header filter @Bean for user basic token decode and get the username and password. So that I added below 2 methods requestHeaderFilter() and requestHeaderFilterRegistration(). To disable automatic header token validation and set decrypt username and password. And comment .httpBasic() in securityFilterChain() method add "RequestHeaderFilter requestHeaderFilter" parameter./////////////
-    // Request header filter
-//    @Bean
-//    public RequestHeaderFilter requestHeaderFilter(AuthenticationManager authenticationManager) {
-//        return new RequestHeaderFilter(authenticationManager);
-//    }
-    // Disable automatic servlet registration
-    @Bean
-    public FilterRegistrationBean<RequestHeaderFilter>
-    requestHeaderFilterRegistration(RequestHeaderFilter filter) {
-        FilterRegistrationBean<RequestHeaderFilter> registration = new FilterRegistrationBean<>(filter);
-        registration.setEnabled(false);
-        return registration;
-    }
-    ///////////// create request header filter @Bean for user basic token decode and get the username and password. So that I added below 2 methods requestHeaderFilter() and requestHeaderFilterRegistration(). To disable automatic header token validation and set decrypt username and password. And comment .httpBasic() in securityFilterChain() method add "RequestHeaderFilter requestHeaderFilter" parameter./////////////
-
     // Security configuration
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -82,9 +69,9 @@ public class SpringSecurity {
                         requestHeaderFilter, UsernamePasswordAuthenticationFilter.class
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/user/create").permitAll()
+                        .requestMatchers(permitAllUrls).permitAll()
+                        .requestMatchers(authenticationUrl).authenticated()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/jouranl-v2/**", "/user/**").authenticated()
                         .anyRequest().permitAll()
                 )
                 .exceptionHandling(exception -> exception
