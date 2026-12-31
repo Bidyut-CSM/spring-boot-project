@@ -11,8 +11,10 @@
 	<groupId>com.example</groupId>
 	<artifactId>javaproject</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<!-- WAR packaging for JSP support -->
+	<packaging>war</packaging>
+	<name>javaproject</name>
+	<description>Spring Boot REST API and JSP Application</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -73,17 +75,19 @@
 			<artifactId>jackson-databind</artifactId>
 		</dependency>
 
-		<!-- JSP and JSTL -->
+		<!-- JSP Compiler -->
 		<dependency>
 			<groupId>org.apache.tomcat.embed</groupId>
 			<artifactId>tomcat-embed-jasper</artifactId>
 		</dependency>
 
+		<!-- JSTL API -->
 		<dependency>
 			<groupId>jakarta.servlet.jsp.jstl</groupId>
 			<artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
 		</dependency>
 
+		<!-- JSTL Implementation -->
 		<dependency>
 			<groupId>org.glassfish.web</groupId>
 			<artifactId>jakarta.servlet.jsp.jstl</artifactId>

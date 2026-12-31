@@ -9,9 +9,9 @@
 </head>
 <body>
 
-    <h1>${pageTitle}</h1>
+    <h1>sdf sfsdf s</h1>
 
-    <h3>Welcome, ${username}</h3>
+    <h3>Welcome, sdfs</h3>
 
 
 
