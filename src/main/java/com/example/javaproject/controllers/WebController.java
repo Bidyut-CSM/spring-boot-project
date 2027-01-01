@@ -27,15 +27,20 @@ public class WebController {
     ) {
         try {
             ObjectId userid = null;
+            HashMap<String, Object> users_data;
+            long total = 0;
+            User user=null;
             try {
-                 userid = (userid_ == null || userid_.isBlank()) ? null :  new ObjectId(userid_);
+                 if(userid_ != null && !userid_.trim().isEmpty()){
+                     userid = new ObjectId(userid_);
+                     users_data = userservice.findById(userid);
+                     total = ((Number) users_data.get("total")).longValue();
+                     user = (User) users_data.get("result");
+                 }
             } catch (Exception e) {
                 throw new RuntimeException(e.getMessage());
             }
-            // Example: Fetch users from MongoDB
-            HashMap<String, Object> users_data = userservice.findById(userid);
-            long total = ((Number) users_data.get("total")).longValue();
-            User user = (User) users_data.get("result");
+
             model.addAttribute("pageTitle", "User Management");
             model.addAttribute("username", "Rohit");
             model.addAttribute("users", user);

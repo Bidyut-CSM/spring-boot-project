@@ -16,11 +16,11 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableTransactionManagement
 public class JavaprojectApplication extends SpringBootServletInitializer {
 
-    @Override
-    protected SpringApplicationBuilder configure(
-            SpringApplicationBuilder application) {
-        return application.sources(JavaprojectApplication.class);
-    }
+//    @Override
+//    protected SpringApplicationBuilder configure(
+//            SpringApplicationBuilder application) {
+//        return application.sources(JavaprojectApplication.class);
+//    }
 
     public static void main(String[] args) {
         SpringApplication.run(JavaprojectApplication.class, args);

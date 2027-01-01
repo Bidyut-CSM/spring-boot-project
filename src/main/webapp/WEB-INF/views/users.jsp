@@ -9,7 +9,16 @@
 </head>
 <body>
 
-    <h1 >Hello, ${users.name}</h1>
+    <c:choose>
+            <c:when test="${total > 0}">
+                <h3>Welcome, ${users.name}</h3>
+                <p>Users ID: ${users.username}</p>
+                <p>Total Users: ${total}</p>
+            </c:when>
 
+            <c:otherwise>
+                <h3>No user found!</h3>
+            </c:otherwise>
+        </c:choose>
 </body>
 </html>
