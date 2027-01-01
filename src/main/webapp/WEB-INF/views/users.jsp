@@ -5,15 +5,11 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>User Management</title>
+    <title>${pageTitle}</title>
 </head>
 <body>
 
-    <h1>sdf sfsdf s</h1>
-
-    <h3>Welcome, sdfs</h3>
-
-
+    <h1 >Hello, ${users.name}</h1>
 
 </body>
 </html>

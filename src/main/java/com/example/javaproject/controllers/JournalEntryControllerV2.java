@@ -24,7 +24,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/jouranl-v2")
+@RequestMapping("/api/jouranl-v2")
 public class JournalEntryControllerV2 {
     @Autowired
     private JournalEntryService journalEntryService;

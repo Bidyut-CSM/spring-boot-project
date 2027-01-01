@@ -11,7 +11,7 @@
 
    <h2>Something went wrong!</h2>
 
-   <p>${errorMessage}</p>
+   <p style="color:red;">${errorMessage}</p>
 
 
 </body>

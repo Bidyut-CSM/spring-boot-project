@@ -47,11 +47,13 @@ public class RequestHeaderFilter extends OncePerRequestFilter {
     public RequestHeaderFilter(AuthenticationManager authenticationManager) {
         this.authenticationManager = authenticationManager;
     }
-//    //for skip url
-//    @Override
-//    protected boolean shouldNotFilter(HttpServletRequest request) {
-//        return request.getRequestURI().equals("/user/create");
-//    }
+    //for skip url
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String servletPath = request.getServletPath();
+        // Apply this filter only to REST API requests and skip web/ URL
+        return servletPath.startsWith("/web/");
+    }
 
     @Override
     protected void doFilterInternal(
@@ -142,6 +144,10 @@ public class RequestHeaderFilter extends OncePerRequestFilter {
             }
         }
             // 3. RESPONSE BASE64 ENCODING
+            if (!Boolean.TRUE.equals(bas64encryption)) {// Normal response when Base64 encryption is disabled
+                     filterChain.doFilter(processedRequest, response);
+                     return;
+            }
             ContentCachingResponseWrapper wrappedResponse = new ContentCachingResponseWrapper(response);
             try {
                 filterChain.doFilter(processedRequest, wrappedResponse);

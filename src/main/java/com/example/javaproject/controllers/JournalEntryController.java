@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.*;
 
 @RestController
-@RequestMapping("/jouranl-v1")
+@RequestMapping("/api/jouranl-v1")
 public class JournalEntryController {
     @Autowired
     private Helper helper;
