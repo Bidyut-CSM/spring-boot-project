@@ -2,7 +2,10 @@ package com.example.javaproject.controllers;
 
 import com.example.javaproject.entity.User;
 import com.example.javaproject.service.UserService;
+import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +17,10 @@ import java.util.HashMap;
 
 
 @Controller
+@Slf4j
 @RequestMapping("/web")
 public class WebController {
-
+    //private static final Logger logger = LoggerFactory. getLogger(WebController.class);
     @Autowired
     private UserService userservice;
 
@@ -48,7 +52,8 @@ public class WebController {
 
             return "users";
         } catch (Exception e){
-            System.out.printf("Exception: %s%n", e.getMessage());
+//            logger.error("Exception: {}",e.getMessage());
+            log.error("Exception: {}",e.getMessage());
             model.addAttribute("errorMessage",e.getMessage());
             return "error";
         }
